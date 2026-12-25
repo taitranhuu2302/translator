@@ -75,12 +75,27 @@ const ACCEPT: &str = "text/event-stream";
 /// The instructions go in the user message, not a system prompt: Groq's own
 /// guidance for gpt-oss is to avoid system prompts, and JSON mode requires the
 /// word "JSON" to appear in the conversation.
-const PROMPT: &str = "You are an English writing assistant. Improve the English text below.\n\
-Return JSON only, with exactly two string fields and no other text:\n\
+///
+/// The rules are the Improve surface's contract: `corrected` is conservative
+/// (grammar only), `better` rewrites for fluency without changing meaning or
+/// tone, both may be the same sentence when the input is already good, and the
+/// answer is bare JSON because the stream is parsed strictly. An empty input
+/// never reaches the model — the provider answers empty before any request and
+/// the engine's blank rule refuses it first.
+const PROMPT: &str = "You are an English writing assistant. Improve the English text provided by the user.\n\
+\n\
+Return valid JSON only, with exactly two non-empty string fields:\n\
 {\"corrected\": \"...\", \"better\": \"...\"}\n\
-\"corrected\" has the same meaning and register as the original; change only grammar, spelling and punctuation errors.\n\
-\"better\" has the same meaning, rewritten to be more natural and concise in English.\n\
-Both fields must be non-empty. Do not merge them and do not add commentary.";
+\n\
+Rules:\n\
+- \"corrected\": Fix only grammar, spelling, capitalization, and punctuation errors. Preserve the original meaning, wording, sentence structure, tone, and register as much as possible.\n\
+- \"better\": Rewrite the text to sound more natural, fluent, and concise in English while preserving its exact meaning, intent, tone, and register.\n\
+- Do not add, remove, or assume information that is not explicitly present in the original text.\n\
+- Do not unnecessarily change already-correct expressions.\n\
+- If the original text is already correct and natural, return it unchanged in both fields.\n\
+- Both fields must be non-empty.\n\
+- Escape special characters properly to ensure valid JSON.\n\
+- Do not include Markdown code fences, explanations, or any text outside the JSON object.";
 
 pub struct GroqProvider {
     http: Arc<dyn HttpClient>,
@@ -955,6 +970,25 @@ mod tests {
         assert!(prompt.contains("corrected"), "{prompt}");
         assert!(prompt.contains("better"), "{prompt}");
         assert!(prompt.contains("He go home."), "{prompt}");
+        // The rules that keep the two fields honest: meaning and tone are
+        // preserved, nothing is invented, and an already-good sentence comes
+        // back unchanged rather than rewritten for its own sake.
+        assert!(
+            prompt.contains("Do not add, remove, or assume information"),
+            "{prompt}"
+        );
+        assert!(
+            prompt.contains("preserving its exact meaning, intent, tone, and register"),
+            "{prompt}"
+        );
+        assert!(
+            prompt.contains("return it unchanged in both fields"),
+            "{prompt}"
+        );
+        assert!(
+            prompt.contains("Do not include Markdown code fences"),
+            "{prompt}"
+        );
     }
 
     #[test]
