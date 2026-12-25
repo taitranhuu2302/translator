@@ -30,6 +30,7 @@ import { noticeFor, noticeForSettingsFailure, type Notice } from "./notice";
 import { performNoticeAction } from "./noticeActions";
 import { CaptureNoticeView, NoticeView } from "./NoticeView";
 import { Onboarding } from "./Onboarding";
+import { modeForShortcut } from "./shortcuts";
 import {
   effectiveDirection,
   EMPTY_RESULT,
@@ -227,6 +228,27 @@ export function App() {
     setCopied(false);
     setCopiedPart(null);
   };
+
+  // ⌘1 and ⌘2 switch tabs while the window has focus. They are window
+  // shortcuts, not global ones: the shell never registers them. A sheet owns
+  // the keyboard while it is open, and so does onboarding, so neither lets the
+  // press reach a tab behind it.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      if (historyOpen || settingsOpen) return;
+      if (settings && !settings.onboarding_seen) return;
+      const next = modeForShortcut(event);
+      if (!next) return;
+      event.preventDefault();
+      if (next === mode) return;
+      setMode(next);
+      setCopied(false);
+      setCopiedPart(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [historyOpen, mode, settings, settingsOpen]);
 
   // The Source pane's live label. Every keystroke issues a new Detection and
   // retires the answer still in flight, so an older guess can never overwrite a

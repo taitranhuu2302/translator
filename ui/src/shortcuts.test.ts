@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { Settings } from "./ipc";
-import { captureBinding, withShortcut, type KeyPress } from "./shortcuts";
+import {
+  captureBinding,
+  modeForShortcut,
+  withShortcut,
+  type KeyPress,
+} from "./shortcuts";
 
 const press = (code: string, overrides: Partial<KeyPress> = {}): KeyPress => ({
   code,
@@ -83,6 +88,43 @@ describe("capturing a shortcut", () => {
     expect(
       captureBinding(press("ControlLeft", { ctrlKey: true, altKey: true })),
     ).toBeNull();
+  });
+});
+
+describe("switching the Translate Window's tabs", () => {
+  it("maps Command-1 to Translate and Command-2 to Improve", () => {
+    expect(modeForShortcut(press("Digit1", { metaKey: true }))).toBe(
+      "translate",
+    );
+    expect(modeForShortcut(press("Digit2", { metaKey: true }))).toBe(
+      "improve",
+    );
+  });
+
+  it("reads the physical digit, not the character it types", () => {
+    // `code` stays Digit1/Digit2 on any keyboard layout.
+    expect(modeForShortcut(press("Digit1", { metaKey: true }))).toBe(
+      "translate",
+    );
+  });
+
+  it("ignores a digit without Command or with any other modifier", () => {
+    expect(modeForShortcut(press("Digit1"))).toBeNull();
+    expect(modeForShortcut(press("Digit1", { ctrlKey: true }))).toBeNull();
+    expect(
+      modeForShortcut(press("Digit1", { metaKey: true, shiftKey: true })),
+    ).toBeNull();
+    expect(
+      modeForShortcut(press("Digit2", { metaKey: true, altKey: true })),
+    ).toBeNull();
+    expect(
+      modeForShortcut(press("Digit2", { metaKey: true, ctrlKey: true })),
+    ).toBeNull();
+  });
+
+  it("ignores any other key", () => {
+    expect(modeForShortcut(press("Digit3", { metaKey: true }))).toBeNull();
+    expect(modeForShortcut(press("KeyD", { metaKey: true }))).toBeNull();
   });
 });
 

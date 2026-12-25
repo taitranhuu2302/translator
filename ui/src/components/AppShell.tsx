@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { HistoryIcon, SettingsIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -66,12 +67,38 @@ export function AppShell({
             className="gap-0"
           >
             <TabsList className="h-8 gap-0.5 rounded-lg bg-muted p-0.5">
-              <TabsTrigger value="translate" className="h-7 w-24 px-3">
-                Translate
-              </TabsTrigger>
-              <TabsTrigger value="improve" className="h-7 w-24 px-3">
-                Improve
-              </TabsTrigger>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <TabsTrigger
+                      value="translate"
+                      className="h-7 w-24 px-3"
+                      aria-keyshortcuts="Meta+1"
+                    />
+                  }
+                >
+                  Translate
+                </TooltipTrigger>
+                <TooltipContent>
+                  Translate <Kbd>⌘1</Kbd>
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <TabsTrigger
+                      value="improve"
+                      className="h-7 w-24 px-3"
+                      aria-keyshortcuts="Meta+2"
+                    />
+                  }
+                >
+                  Improve
+                </TooltipTrigger>
+                <TooltipContent>
+                  Improve <Kbd>⌘2</Kbd>
+                </TooltipContent>
+              </Tooltip>
             </TabsList>
           </Tabs>
 

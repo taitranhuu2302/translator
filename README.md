@@ -15,7 +15,8 @@ A macOS menu-bar app for translating text you have selected in any app — witho
 | `⌥⇧S` | **Read Aloud** — speak the Selection in the system voice |
 | `⌥⇧E` | Open the **Translate Window** |
 
-The bindings are user-editable in Settings.
+The bindings are user-editable in Settings. Inside the Translate Window, `⌘1` and
+`⌘2` switch between the Translate and Improve tabs.
 
 Launching Neris opens the Translate Window by default and shows a Dock icon while the
 window is open; closing the window leaves Neris in the menu bar only. Turn off **Open

@@ -44,7 +44,8 @@ the Mac's appearance. The window, popup, menu-bar menu and Replace HUD follow
 together (the HUD stays dark in both themes, like a macOS HUD).
 
 The four shortcuts are `⌥⇧D` (Quick Translate), `⌥⇧R` (Replace), `⌥⇧S` (Read
-Aloud) and `⌥⇧E` (Translate Window). They are editable in Settings.
+Aloud) and `⌥⇧E` (Translate Window). They are editable in Settings. Inside the
+Translate Window, `⌘1` and `⌘2` switch between the Translate and Improve tabs.
 
 ## Updates
 
