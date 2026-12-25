@@ -6,11 +6,16 @@
  */
 import type { Direction, Language } from "./ipc";
 
-/** The two languages v1 offers. `Language` stays an open string in the model, so
- * a pair saved from outside still renders — by its own code. */
+/** The languages the pair can use. Script-identified languages come after the
+ * shipped English/Vietnamese pair; `Language` stays an open string in the model,
+ * so a pair saved from outside still renders — by its own code. */
 export const OFFERED_LANGUAGES = [
   { code: "en", name: "English" },
   { code: "vi", name: "Vietnamese" },
+  { code: "ja", name: "Japanese" },
+  { code: "ko", name: "Korean" },
+  { code: "zh-Hans", name: "Chinese (Simplified)" },
+  { code: "th", name: "Thai" },
 ] as const;
 
 export function languageName(code: Language): string {

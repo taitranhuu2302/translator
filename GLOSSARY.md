@@ -9,7 +9,7 @@ The text the user has highlighted in another app (or in our own window) when a s
 _Avoid_: Highlighted text, marked text
 
 **Language Pair**:
-The two languages the app translates between, with one marked as the current target. Text already in the target language is translated into the other member of the pair.
+The two languages the app translates between, with one marked as the current target (called To in Settings; the other is From). Text already in the target language is translated into the other member of the pair.
 _Avoid_: Source language, direction
 
 **Detection**:

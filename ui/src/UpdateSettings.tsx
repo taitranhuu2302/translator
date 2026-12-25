@@ -113,7 +113,7 @@ export function UpdateSettings({
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-foreground">
+          <p className="text-body font-medium tracking-ui text-foreground">
             Version {status?.current_version ?? "…"}
           </p>
           <p className="text-xs leading-relaxed text-muted-foreground">
@@ -135,7 +135,7 @@ export function UpdateSettings({
       {/* A ready update is the one state with a step the user can take from
           here, and the menu bar offers the same step. */}
       {state === "ready" && status?.available_version ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-card/60 px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/60 bg-muted/40 px-3 py-2">
           <p className="min-w-0 flex-1 text-xs text-foreground">
             Version {status.available_version} is ready.
           </p>

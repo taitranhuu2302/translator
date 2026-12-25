@@ -20,7 +20,6 @@
         "minWidth": 680,
         "minHeight": 460,
         "visible": false,
-        "theme": "Dark",
         "titleBarStyle": "Overlay",
         "hiddenTitle": true
       },

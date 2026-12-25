@@ -100,24 +100,28 @@ export function Onboarding({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
-        <DialogHeader>
-          <NerisMark className="mb-1 h-10 w-10 text-primary" />
-          <DialogTitle>Welcome to Neris</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
+        <DialogHeader className="select-none items-start gap-1.5 text-left">
+          <NerisMark className="mb-2 size-10 text-primary" />
+          <DialogTitle className="text-display font-semibold tracking-display">
+            Welcome to Neris
+          </DialogTitle>
+          <DialogDescription className="text-body leading-relaxed">
             Neris lives in the menu bar and works on whatever you select in
             another app. Select text anywhere, then use one of these.
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col divide-y divide-border/50 rounded-lg border border-border/60 bg-card">
           {SHORTCUTS.map((shortcut) => (
-            <li className="flex items-start gap-3" key={shortcut.key}>
-              <Kbd className="mt-0.5 shrink-0">
+            <li className="flex items-start gap-3 px-3.5 py-2.5" key={shortcut.key}>
+              <Kbd className="mt-0.5 h-6 min-w-16 shrink-0 justify-center text-2xs">
                 {formatShortcut(shortcuts[shortcut.key])}
               </Kbd>
               <div className="min-w-0">
-                <p className="text-sm text-foreground">{shortcut.name}</p>
+                <p className="text-body font-medium tracking-ui text-foreground">
+                  {shortcut.name}
+                </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {shortcut.action}
                 </p>
@@ -126,7 +130,7 @@ export function Onboarding({
           ))}
         </ul>
 
-        <div className="flex flex-col gap-2.5 rounded-lg border border-border/60 bg-card/50 px-3 py-2.5">
+        <div className="flex flex-col gap-2.5 rounded-lg border border-border/60 bg-card px-3.5 py-3">
           <p className="text-xs leading-relaxed text-muted-foreground">
             Reading your selection needs the Accessibility permission. macOS
             asks the first time a shortcut fires; you can also grant it now from

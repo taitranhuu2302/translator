@@ -30,6 +30,8 @@ export const MOCK_SETTINGS: Settings = {
   onboarding_seen: true,
   auto_check_updates: true,
   save_history: false,
+  theme: "system",
+  open_window_at_launch: true,
 };
 
 /** The status the section composes from in the browser. A real local build
@@ -70,7 +72,9 @@ export function mockIpc() {
     }),
     providerStatus: async () => STATUS,
     getSettings: async () => MOCK_SETTINGS,
-    saveSettings: async () => undefined,
+    saveSettings: async (settings: Settings) => {
+      Object.assign(MOCK_SETTINGS, settings);
+    },
     saveProviderKey: async (_provider: ProviderId, _key: string) => STATUS,
     clearProviderKey: async (_provider: ProviderId) => STATUS,
     rebindShortcut: async (_action: ShortcutAction, binding: string) => ({

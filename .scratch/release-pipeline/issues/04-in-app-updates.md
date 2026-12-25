@@ -15,7 +15,7 @@ rather than shipping an app that can never verify an update.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** done
 
 - [ ] A local build (`./scripts/build.sh`, no `updater` feature) reports
       `disabled`; Settings shows the section with the check control inert and

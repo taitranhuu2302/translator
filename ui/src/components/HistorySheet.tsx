@@ -1,6 +1,5 @@
 import { HistoryIcon, SearchIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -48,16 +47,18 @@ export function HistorySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-[400px] gap-0 p-0 sm:max-w-[400px]"
+        className="w-[420px] gap-0 p-0 sm:max-w-[420px]"
       >
-        <SheetHeader className="gap-1 border-b border-border/60 px-4 py-3.5 pr-12">
-          <SheetTitle>History</SheetTitle>
+        <SheetHeader className="gap-1 select-none border-b border-border/50 px-4 py-3.5 pr-12">
+          <SheetTitle className="text-title font-semibold tracking-display">
+            History
+          </SheetTitle>
           <SheetDescription className="text-xs">
             Kept on this Mac for 30 days
           </SheetDescription>
         </SheetHeader>
 
-        <div className="border-b border-border/60 px-3 py-2.5">
+        <div className="border-b border-border/50 px-3 py-2">
           <div className="relative">
             <SearchIcon
               aria-hidden="true"
@@ -77,7 +78,7 @@ export function HistorySheet({
         </div>
 
         {error ? (
-          <p role="alert" className="border-b border-border/60 px-4 py-2 text-xs text-destructive">
+          <p role="alert" className="border-b border-border/50 px-4 py-2 text-xs text-destructive">
             {error}
           </p>
         ) : null}
@@ -86,26 +87,19 @@ export function HistorySheet({
           {visible.length === 0 ? (
             <EmptyState icon={HistoryIcon} title={EMPTY_HISTORY} />
           ) : (
-            <ul>
+            <ul className="flex flex-col gap-0.5 p-1.5">
               {visible.map((entry, index) => (
                 <li key={`${entry.created_at}-${index}`}>
                   <button
                     type="button"
                     onClick={() => onOpen(entry)}
-                    className="flex w-full flex-col gap-1 border-b border-border/40 px-4 py-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+                    className="flex w-full flex-col gap-1 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
                   >
-                    <span className="flex items-center gap-2">
-                      <Badge
-                        variant="outline"
-                        className="border-border/60 bg-background/40 text-[0.625rem] leading-none text-muted-foreground"
-                      >
-                        {historyModeLabel(entry.mode)}
-                      </Badge>
-                      <span className="text-[0.6875rem] text-muted-foreground">
-                        {relativeTime(entry.created_at, now)}
-                      </span>
+                    <span className="text-2xs text-muted-foreground">
+                      {historyModeLabel(entry.mode)} ·{" "}
+                      {relativeTime(entry.created_at, now)}
                     </span>
-                    <span className="line-clamp-2 text-sm text-foreground">
+                    <span className="line-clamp-2 text-body font-medium tracking-ui text-foreground">
                       {entry.source}
                     </span>
                     <span className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">

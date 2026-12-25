@@ -1,6 +1,6 @@
 ---
 name: neris-ui
-description: Conventions for building UI in this repo — Tailwind v4 + shadcn tokens, dark-only rules, bundled fonts, Quick Translate popup limits, and how to add a component. Use whenever editing anything under ui/ or adding a control.
+description: Conventions for building UI in this repo — Tailwind v4 + shadcn tokens, dual light/dark theme rules, bundled fonts, Quick Translate popup limits, and how to add a component. Use whenever editing anything under ui/ or adding a control.
 ---
 
 # Neris UI
@@ -32,11 +32,18 @@ present, its registry tools work directly.
 
 ## Rules
 
-1. **Dark-only.** `<html class="dark">` is permanent. Never add a light branch, a
-   `dark:` variant, or a theme toggle. Delete `Canvas`/`CanvasText`/`GrayText`
-   rather than porting it.
+1. **Two themes through tokens.** `:root` is Light — Neris Ocean Mist and `.dark` is
+   Dark — Neris Ocean. Never hard-code `class="dark"` on `<html>`: `/theme.js` sets it
+   before first paint from `prefers-color-scheme`, and the shell forces the saved
+   `Settings.theme` into the native appearance. Keep the class mechanism — generated
+   shadcn components read their `dark:` branches from it. Review every change in both
+   themes with the preview harness switch.
 2. **Tokens only.** No hex, no `rgba()`, no arbitrary colour value. If a colour
-   is missing, add it to `@theme` — never inline it in a component.
+   is missing, add it to `@theme` — never inline it in a component. Solid primary
+   buttons use `bg-action text-action-foreground` (white on deep blue in both themes);
+   `--primary` is the lighter accent for text, icons, rings and switches. HUD copy uses
+   `bg-hud text-hud-foreground` and stays dark in both themes. Elevation comes from
+   `shadow-sm…xl` / `shadow-panel`, which resolve to per-theme tokens.
 3. **Radius from `--radius`.** Use `rounded-sm|md|lg|xl`; the scale already
    matches `DESIGN.md`.
 4. **Fonts carry the Vietnamese subset.** Inter and JetBrains Mono come from

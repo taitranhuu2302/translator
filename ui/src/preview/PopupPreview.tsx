@@ -8,13 +8,14 @@
  *
  * Dev only: `preview-popup.html` is not an input of the production build.
  */
-import { StrictMode, useSyncExternalStore } from "react";
+import { StrictMode, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 
 import { Button } from "@/components/ui/button";
 
 import { ipc, type PopupPrefill, type Translation } from "../ipc";
 import { Popup } from "../PopupView";
+import { PreviewThemeSwitch } from "./PreviewThemeSwitch";
 import "../index.css";
 
 /** Mirrors `pointer::MIN_POPUP_HEIGHT` / `MAX_POPUP_HEIGHT`. The shell owns the
@@ -112,14 +113,15 @@ function installMock() {
   });
 }
 
-function openScene(scene: SceneId) {
-  harness.scene = scene;
-  reportHeight(0);
-}
-
 export function PopupPreview() {
   const measured = useSyncExternalStore(subscribe, () => harness.reported);
   const height = Math.min(Math.max(measured, MIN_HEIGHT), MAX_HEIGHT);
+  const [scene, setScene] = useState<SceneId>("translated");
+
+  // The mock reads `harness.scene` synchronously while the card mounts, so the
+  // state is mirrored before render. A scene change remounts the card, which is
+  // what re-claims its prefill and re-measures its height.
+  harness.scene = scene;
 
   return (
     <div className="flex min-h-full flex-col bg-background p-6 text-foreground">
@@ -128,8 +130,8 @@ export function PopupPreview() {
           <Button
             key={entry.id}
             size="xs"
-            variant={entry.id === harness.scene ? "secondary" : "ghost"}
-            onClick={() => openScene(entry.id)}
+            variant={entry.id === scene ? "secondary" : "ghost"}
+            onClick={() => setScene(entry.id)}
           >
             {entry.label}
           </Button>
@@ -137,6 +139,7 @@ export function PopupPreview() {
         <span className="ml-auto font-mono text-[0.6875rem] text-muted-foreground">
           window {WIDTH} × {height} · card reports {measured || "—"}
         </span>
+        <PreviewThemeSwitch />
       </div>
 
       <div className="mx-auto flex flex-col gap-2">
@@ -144,9 +147,9 @@ export function PopupPreview() {
             sizes. Its height is the reported content height, clamped. */}
         <div
           style={{ width: WIDTH, height }}
-          className="rounded-xl bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,rgba(255,255,255,0.05)_6px,rgba(255,255,255,0.05)_12px)]"
+          className="rounded-xl bg-[repeating-linear-gradient(45deg,transparent,transparent_6px,color-mix(in_oklab,var(--foreground)_8%,transparent)_6px,color-mix(in_oklab,var(--foreground)_8%,transparent)_12px)]"
         >
-          <Popup key={harness.scene} />
+          <Popup key={scene} />
         </div>
         <p className="text-center text-[0.6875rem] text-muted-foreground">
           The hatched area is the transparent window around the card. Dev only —

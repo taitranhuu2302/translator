@@ -19,7 +19,7 @@ export function ProviderSettings({
   onSettingsSaved: (settings: Settings) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="divide-y divide-border/50 rounded-lg border border-border/60 bg-card">
       <ProviderKeyRow
         config={AZURE_ROW}
         settings={settings}
@@ -32,11 +32,13 @@ export function ProviderSettings({
         onSettingsSaved={onSettingsSaved}
       />
 
-      <div className="flex flex-col gap-2 rounded-lg border border-border/60 bg-card/50 px-3 py-3">
+      <div className="flex flex-col gap-2 px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="text-sm text-foreground">MyMemory</h4>
+          <h4 className="text-body font-medium tracking-ui text-foreground">
+            MyMemory
+          </h4>
           <Badge
-            className="border-transparent bg-primary/15 text-[0.625rem] leading-none text-primary"
+            className="border-transparent bg-primary/15 text-2xs leading-none text-primary"
             variant="outline"
           >
             Always available

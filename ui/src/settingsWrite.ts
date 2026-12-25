@@ -13,21 +13,27 @@ import {
   type ResetOutcome,
   type Settings,
   type ShortcutAction,
+  type ThemePreference,
 } from "./ipc";
 import { regionChanged, withAzureRegion } from "./providerStatus";
-import { withTarget } from "./settingsView";
+import {
+  withLanguagePair,
+  type LanguagePairSide,
+} from "./settingsView";
 import { withShortcut } from "./shortcuts";
 
 /** What the view asked to change. Every write the Settings surface makes is one
  * of these; a provider key save and a clear each have their own mutation
  * because they have their own user action and their own success sentence. */
 export type SettingsMutation =
-  | { kind: "target"; target: Language }
+  | { kind: "language_pair"; side: LanguagePairSide; language: Language }
   | { kind: "rebind"; action: ShortcutAction; binding: string }
   | { kind: "reset" }
   | { kind: "azure_region"; region: string }
   | { kind: "auto_check_updates"; enabled: boolean }
   | { kind: "save_history"; enabled: boolean }
+  | { kind: "theme"; theme: ThemePreference }
+  | { kind: "open_window_at_launch"; enabled: boolean }
   | { kind: "save_provider_key"; provider: ProviderId; key: string }
   | { kind: "clear_provider_key"; provider: ProviderId };
 
@@ -130,14 +136,18 @@ export function createSettingsWriter(
   async function change(mutation: PlainSettingsMutation): Promise<SettingsChange>;
   async function change(mutation: SettingsMutation): Promise<ChangeOutcome> {
     switch (mutation.kind) {
-      case "target": {
+      case "language_pair": {
         let current: Settings;
         try {
           current = await effects.read();
         } catch {
           return failed(SETTINGS_READ_FAILED);
         }
-        const pair = withTarget(current.language_pair, mutation.target);
+        const pair = withLanguagePair(
+          current.language_pair,
+          mutation.side,
+          mutation.language,
+        );
         if (pair === current.language_pair) {
           return {
             mirror: { kind: "settings", settings: current },
@@ -234,6 +244,62 @@ export function createSettingsWriter(
           notice: mutation.enabled
             ? "Translations and improvements will be saved to History."
             : "New translations and improvements will not be saved. Entries already saved stay.",
+        };
+      }
+      case "theme": {
+        let current: Settings;
+        try {
+          current = await effects.read();
+        } catch {
+          return failed(SETTINGS_READ_FAILED);
+        }
+        if (current.theme === mutation.theme) {
+          return {
+            mirror: { kind: "settings", settings: current },
+            notice: null,
+          };
+        }
+        const next = { ...current, theme: mutation.theme };
+        try {
+          await effects.save(next);
+        } catch {
+          return failed(SAVE_FAILED);
+        }
+        const label =
+          mutation.theme === "system"
+            ? "the system appearance"
+            : mutation.theme === "light"
+              ? "Light"
+              : "Dark";
+        return {
+          mirror: { kind: "settings", settings: next },
+          notice: `Appearance set to ${label}.`,
+        };
+      }
+      case "open_window_at_launch": {
+        let current: Settings;
+        try {
+          current = await effects.read();
+        } catch {
+          return failed(SETTINGS_READ_FAILED);
+        }
+        if (current.open_window_at_launch === mutation.enabled) {
+          return {
+            mirror: { kind: "settings", settings: current },
+            notice: null,
+          };
+        }
+        const next = { ...current, open_window_at_launch: mutation.enabled };
+        try {
+          await effects.save(next);
+        } catch {
+          return failed(SAVE_FAILED);
+        }
+        return {
+          mirror: { kind: "settings", settings: next },
+          notice: mutation.enabled
+            ? "The Translate Window will open at launch."
+            : "Neris will start in the menu bar only.",
         };
       }
       case "rebind": {

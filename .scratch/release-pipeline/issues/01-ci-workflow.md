@@ -13,7 +13,7 @@ re-runs the suite before it packages anything.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** done
 
 - [x] `.github/workflows/ci.yml` exists and runs on `push` to `main` and on
       `pull_request`.

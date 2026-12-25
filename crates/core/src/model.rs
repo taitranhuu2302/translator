@@ -115,6 +115,17 @@ pub struct HistoryEntry {
 #[serde(transparent)]
 pub struct Timestamp(pub i64);
 
+/// The appearance preference. `System` follows the Mac's appearance; the shell
+/// turns it into the native app appearance so every window and web view follows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemePreference {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 /// The pair, the shortcut bindings, the start-at-login preference, whether the
 /// first-launch onboarding has been dismissed, and whether a Release build looks
 /// for a newer one by itself.
@@ -143,6 +154,15 @@ pub struct Settings {
     /// turning this off never deletes any of them.
     #[serde(default = "save_history_by_default")]
     pub save_history: bool,
+    /// Appearance preference. Files written before themes existed load as
+    /// `system`, which follows the Mac's appearance.
+    #[serde(default)]
+    pub theme: ThemePreference,
+    /// Whether launching the app opens the Translate Window. On by default, so a
+    /// launch from Finder shows the window; turning it off keeps Neris in the
+    /// menu bar until a shortcut or the menu asks for the window.
+    #[serde(default = "open_window_at_launch_by_default")]
+    pub open_window_at_launch: bool,
     /// The version of the shipped shortcut defaults this file has been upgraded
     /// to. A file written before the defaults changed has no version and reads as
     /// 0, which is what asks for the one-time upgrade; `Default` starts at the
@@ -163,6 +183,11 @@ fn save_history_by_default() -> bool {
     false
 }
 
+/// The shipped value: on, so running the app shows the Translate Window.
+fn open_window_at_launch_by_default() -> bool {
+    true
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -173,6 +198,8 @@ impl Default for Settings {
             onboarding_seen: false,
             auto_check_updates: check_updates_by_default(),
             save_history: save_history_by_default(),
+            theme: ThemePreference::System,
+            open_window_at_launch: open_window_at_launch_by_default(),
             shortcuts_version: Self::SHORTCUT_DEFAULTS_VERSION,
         }
     }
@@ -316,7 +343,8 @@ pub fn utf16_length(text: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::{
-        utf16_length, HistoryEntry, Mode, ProviderId, Settings, ShortcutBindings, Timestamp,
+        utf16_length, HistoryEntry, Mode, ProviderId, Settings, ShortcutBindings, ThemePreference,
+        Timestamp,
     };
     use crate::language::{Direction, Language};
 
@@ -463,5 +491,39 @@ mod tests {
 
         assert!(!loaded.save_history);
         assert!(!Settings::default().save_history);
+    }
+
+    #[test]
+    fn a_settings_file_written_before_themes_follows_the_system() {
+        let loaded: Settings = serde_json::from_str(
+            r#"{"language_pair":{"target":"en","partner":"vi"},"shortcuts":{"quick_translate":"Cmd+Shift+K","replace":"Cmd+Shift+R","read_aloud":"Cmd+Shift+S","translate_window":"Cmd+Shift+E"},"start_at_login":false}"#,
+        )
+        .expect("the older settings shape still deserializes");
+
+        assert_eq!(loaded.theme, ThemePreference::System);
+        assert_eq!(Settings::default().theme, ThemePreference::System);
+    }
+
+    #[test]
+    fn a_settings_file_written_before_the_launch_window_opens_it_at_launch() {
+        let loaded: Settings = serde_json::from_str(
+            r#"{"language_pair":{"target":"en","partner":"vi"},"shortcuts":{"quick_translate":"Cmd+Shift+K","replace":"Cmd+Shift+R","read_aloud":"Cmd+Shift+S","translate_window":"Cmd+Shift+E"},"start_at_login":false}"#,
+        )
+        .expect("the older settings shape still deserializes");
+
+        assert!(loaded.open_window_at_launch);
+        assert!(Settings::default().open_window_at_launch);
+    }
+
+    #[test]
+    fn the_theme_preference_uses_snake_case_on_the_wire() {
+        assert_eq!(
+            serde_json::to_string(&ThemePreference::Light).expect("serializes"),
+            "\"light\""
+        );
+        assert_eq!(
+            serde_json::from_str::<ThemePreference>("\"dark\"").expect("deserializes"),
+            ThemePreference::Dark
+        );
     }
 }

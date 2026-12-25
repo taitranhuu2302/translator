@@ -61,7 +61,7 @@ export function ReplaceHudCard({ phase }: { phase: ReplacePhase }) {
   return (
     <p
       role="status"
-      className="flex w-full items-center gap-2 rounded-lg border border-border/40 bg-card px-3 py-1.5 text-[0.8125rem] text-muted-foreground shadow-lg"
+      className="flex w-full select-none items-center gap-2 rounded-full bg-hud px-3 py-1.5 text-xs font-medium text-hud-foreground shadow-lg backdrop-blur-md"
     >
       <Loader2 aria-hidden="true" className="size-3.5 shrink-0 animate-spin" />
       <span className="truncate">{REPLACE_PHASE_COPY[phase]}</span>

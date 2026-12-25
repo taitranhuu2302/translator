@@ -24,6 +24,8 @@ const settings: Settings = {
   onboarding_seen: true,
   auto_check_updates: true,
   save_history: false,
+  theme: "system",
+  open_window_at_launch: true,
 };
 
 function status(overrides: Partial<ProviderStatus> = {}): ProviderStatus {

@@ -19,6 +19,23 @@ impl Language {
         Self::new("vi")
     }
 
+    pub fn japanese() -> Self {
+        Self::new("ja")
+    }
+
+    pub fn korean() -> Self {
+        Self::new("ko")
+    }
+
+    /// Simplified Chinese, the code Azure accepts; MyMemory accepts it too.
+    pub fn chinese_simplified() -> Self {
+        Self::new("zh-Hans")
+    }
+
+    pub fn thai() -> Self {
+        Self::new("th")
+    }
+
     pub fn code(&self) -> &str {
         &self.0
     }
@@ -92,15 +109,16 @@ impl LanguagePair {
         let source = detected.cloned().unwrap_or_else(|| self.partner.clone());
         let mut target = self.destination_for(detected);
         if target == source {
-            target = other_of_the_v1_pair(&source);
+            target = fallback_other_language(&source);
         }
         Direction { source, target }
     }
 }
 
-/// The guard's escape hatch. v1 only ever resolves English and Vietnamese, so a
-/// pair that names the same language twice still has a sensible other side.
-fn other_of_the_v1_pair(language: &Language) -> Language {
+/// The guard's escape hatch: a pair that names the same language twice has no
+/// other side, so it falls back to the shipped English/Vietnamese pair instead
+/// of sending `en|en`, which the provider rejects.
+fn fallback_other_language(language: &Language) -> Language {
     if *language == Language::english() {
         Language::vietnamese()
     } else {
@@ -111,23 +129,85 @@ fn other_of_the_v1_pair(language: &Language) -> Language {
 /// The app's own Detection: a lightweight reading of which language some text is
 /// written in, made before any request so the Direction can be chosen. Read
 /// Aloud uses the same guess to pick a speech voice. It is not a provider's
-/// detection: it reads Vietnamese letters and tone marks, calls the rest of the
-/// Latin alphabet English, and admits it cannot tell when the text carries no
-/// letter it knows, in which case the caller falls back to the pair's partner.
+/// detection: the non-Latin languages are told apart by script, Vietnamese by
+/// its letters and tone marks, and every other Latin letter reads as English.
+/// Text carrying no script it knows has no guess, in which case the caller falls
+/// back to the pair's From language.
 ///
-/// Unaccented Vietnamese (`toi di hoc`) carries no mark and is therefore read as
-/// English. That is a deliberate v1 boundary, not an oversight; see ADR-0008.
+/// Kana wins over Han so Japanese text with kanji is not mistaken for Chinese;
+/// Hangul wins over Han for Korean Hanja. Unaccented Vietnamese (`toi di hoc`)
+/// carries no mark and is therefore read as English — still the intentional
+/// boundary from ADR-0008 for Latin text.
 pub fn guess_language(text: &str) -> Option<Language> {
     let mut saw_latin_letter = false;
+    let mut saw_kana = false;
+    let mut saw_hangul = false;
+    let mut saw_thai = false;
+    let mut saw_han = false;
+
     for character in text.chars() {
         if carries_vietnamese_mark(character) {
             return Some(Language::vietnamese());
         }
-        if is_latin_letter(character) {
+        if is_japanese_kana(character) {
+            saw_kana = true;
+        } else if is_korean_hangul(character) {
+            saw_hangul = true;
+        } else if is_thai_letter(character) {
+            saw_thai = true;
+        } else if is_han_character(character) {
+            saw_han = true;
+        } else if is_latin_letter(character) {
             saw_latin_letter = true;
         }
     }
-    saw_latin_letter.then(Language::english)
+
+    if saw_kana {
+        Some(Language::japanese())
+    } else if saw_hangul {
+        Some(Language::korean())
+    } else if saw_thai {
+        Some(Language::thai())
+    } else if saw_han {
+        Some(Language::chinese_simplified())
+    } else {
+        saw_latin_letter.then(Language::english)
+    }
+}
+
+/// Hiragana, katakana and the halfwidth katakana block. Japanese always carries
+/// at least one kana when written normally, which is what separates it from
+/// Chinese Han characters.
+fn is_japanese_kana(character: char) -> bool {
+    ('\u{3040}'..='\u{30FF}').contains(&character)
+        || ('\u{31F0}'..='\u{31FF}').contains(&character)
+        || ('\u{FF66}'..='\u{FF9D}').contains(&character)
+}
+
+/// Hangul syllables, Jamo and compatibility Jamo.
+fn is_korean_hangul(character: char) -> bool {
+    ('\u{1100}'..='\u{11FF}').contains(&character)
+        || ('\u{3130}'..='\u{318F}').contains(&character)
+        || ('\u{A960}'..='\u{A97F}').contains(&character)
+        || ('\u{AC00}'..='\u{D7A3}').contains(&character)
+}
+
+/// The Thai script block.
+fn is_thai_letter(character: char) -> bool {
+    ('\u{0E00}'..='\u{0E7F}').contains(&character)
+}
+
+/// CJK Unified Ideographs (basic block and the common extensions) plus
+/// compatibility ideographs. Without kana or Hangul beside them these are read
+/// as Chinese.
+fn is_han_character(character: char) -> bool {
+    ('\u{4E00}'..='\u{9FFF}').contains(&character)
+        || ('\u{3400}'..='\u{4DBF}').contains(&character)
+        || ('\u{20000}'..='\u{2A6DF}').contains(&character)
+        || ('\u{2A700}'..='\u{2B73F}').contains(&character)
+        || ('\u{2B740}'..='\u{2B81F}').contains(&character)
+        || ('\u{2B820}'..='\u{2CEAF}').contains(&character)
+        || ('\u{F900}'..='\u{FAFF}').contains(&character)
 }
 
 /// The letters and tone marks Vietnamese adds to the Latin alphabet. A tone-marked
@@ -186,6 +266,51 @@ mod tests {
     }
 
     #[test]
+    fn the_non_latin_languages_are_told_apart_by_script() {
+        assert_eq!(guess_language("こんにちは"), Some(Language::japanese()));
+        // Kanji plus kana is Japanese, never Chinese.
+        assert_eq!(
+            guess_language("日本語のテキスト"),
+            Some(Language::japanese())
+        );
+        assert_eq!(guess_language("안녕하세요"), Some(Language::korean()));
+        assert_eq!(guess_language("สวัสดี"), Some(Language::thai()));
+        assert_eq!(
+            guess_language("你好世界"),
+            Some(Language::chinese_simplified())
+        );
+    }
+
+    #[test]
+    fn a_detected_direction_works_between_any_two_offered_languages() {
+        // From English into Japanese: Japanese text comes back to English, and
+        // English or unreadable text goes into Japanese.
+        let pair = LanguagePair::new(Language::japanese(), Language::english());
+
+        assert_eq!(
+            pair.detected_direction_for("こんにちは"),
+            Some(Direction {
+                source: Language::japanese(),
+                target: Language::english(),
+            })
+        );
+        assert_eq!(
+            pair.detected_direction_for("Hello"),
+            Some(Direction {
+                source: Language::english(),
+                target: Language::japanese(),
+            })
+        );
+        assert_eq!(
+            pair.direction_for("42 !?"),
+            Direction {
+                source: Language::english(),
+                target: Language::japanese(),
+            }
+        );
+    }
+
+    #[test]
     fn digits_and_punctuation_do_not_hide_the_latin_letters_beside_them() {
         assert_eq!(guess_language("42 apples"), Some(Language::english()));
     }
@@ -237,6 +362,5 @@ mod tests {
 
         assert_eq!(pair.detected_direction_for(""), None);
         assert_eq!(pair.detected_direction_for("42 !?"), None);
-        assert_eq!(pair.detected_direction_for("こんにちは"), None);
     }
 }

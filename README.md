@@ -17,6 +17,10 @@ A macOS menu-bar app for translating text you have selected in any app — witho
 
 The bindings are user-editable in Settings.
 
+Launching Neris opens the Translate Window by default and shows a Dock icon while the
+window is open; closing the window leaves Neris in the menu bar only. Turn off **Open
+Translate Window at launch** in Settings → Startup to start in the menu bar instead.
+
 ## Install
 
 Download the latest `Neris_<version>_universal.dmg` from
@@ -42,7 +46,9 @@ updater and can never replace itself.
 
 ## How it works
 
-**Direction.** A Language Pair holds one configured Target. A Selection already in the Target language is translated into the other member of the pair; anything else is translated into the Target.
+**Direction.** A Language Pair holds two languages. A Selection already in the To language is translated into From; anything else is translated into To. The pair can be chosen in Settings from English, Vietnamese, Japanese, Korean, Chinese (Simplified) and Thai (From/To, with a same-language pick swapping the pair). Japanese, Korean, Chinese and Thai are recognised by script locally; English and Vietnamese keep the original heuristic.
+
+**Appearance.** Light and Dark follow the Mac's appearance by default; Settings → Appearance pins one of the three. The preference is saved in `settings.json` and applied app-wide, so the window chrome, menu-bar menu, popup and HUD change together. The Replace HUD stays dark in both themes, like a macOS HUD. See [ADR-0011](docs/adr/0011-dual-theme-and-native-appearance.md).
 
 **Translation.** Azure Translator F0 as the primary provider, falling back to keyless MyMemory so the app works before any key is configured. A provider that fails authentication or quota is skipped for the rest of the session, and every answer names the provider that gave it. See [ADR-0003](docs/adr/0003-translation-provider-ladder.md).
 
@@ -62,7 +68,7 @@ A Rust workspace with a Tauri v2 shell and a React 19 UI on Tailwind CSS v4 and 
 - `platform-macos` — the only crate that touches AppKit, ApplicationServices, AVFoundation or the Keychain.
 - `app` — the Tauri shell that builds the ports, owns the engine and hosts the UI.
 
-See [ADR-0001](docs/adr/0001-rust-core-with-tauri-shell.md) for the stack, [ADR-0006](docs/adr/0006-tailwind-and-shadcn-for-ui.md) for the UI foundation, and [ADR-0005](docs/adr/0005-non-activating-panel-popup.md) for the popup.
+See [ADR-0001](docs/adr/0001-rust-core-with-tauri-shell.md) for the stack, [ADR-0006](docs/adr/0006-tailwind-and-shadcn-for-ui.md) for the UI foundation, [ADR-0011](docs/adr/0011-dual-theme-and-native-appearance.md) for the dual theme, [ADR-0012](docs/adr/0012-open-window-at-launch-and-dock-icon.md) for the launch window and Dock icon, and [ADR-0005](docs/adr/0005-non-activating-panel-popup.md) for the popup.
 
 ## Requirements
 
@@ -116,6 +122,7 @@ The app is now Neris and its bundle identifier changed, which macOS keys the Acc
 ## Project docs
 
 - [GLOSSARY.md](GLOSSARY.md) — the domain language used in code, specs and tickets
+- [ROADMAP.md](ROADMAP.md) — product direction, milestones and the current execution status
 - [docs/adr/](docs/adr/) — architecture decisions
 - [docs/install.md](docs/install.md) — what a first install downloads and the one Gatekeeper step
 - [docs/release.md](docs/release.md) — the maintainer runbook: secrets, the update key, cutting and publishing a release

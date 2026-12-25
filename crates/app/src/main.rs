@@ -38,7 +38,7 @@ use translator_core::{
     HistoryEntry, ImproveDelta, ImprovePart, Language, LanguagePair, Mode, MyMemoryProvider,
     PopupPrefill, ProviderId, ProviderLadder, ProviderStatus, QuickTranslation, ReadAloud,
     ReplacePhase, Replacement, Selection, Settings, SettingsStore, ShortcutBindings, SpeechError,
-    TextOutcome, Translation, TranslatorEngine, UreqHttpClient,
+    TextOutcome, ThemePreference, Translation, TranslatorEngine, UreqHttpClient,
 };
 use translator_platform_macos::{
     clipboard, migrate_legacy_state, MacCredentialStore, MacHistoryStore, MacSelectionCapture,
@@ -422,22 +422,42 @@ async fn save_settings(
 ) -> Result<(), EngineError> {
     // A change to the update preference cuts the updater's six-hour sleep short,
     // so turning auto-check off stops the next check and turning it on checks
-    // now. Every other save leaves the schedule alone.
-    let before = state
-        .engine
-        .settings()
-        .map(|settings| settings.auto_check_updates)
-        .unwrap_or(true);
+    // now. Every other save leaves the schedule alone. The appearance is applied
+    // app-wide when the saved preference changes (see `apply_theme`).
+    let before = state.engine.settings().ok();
     // The shortcut-default marker is the engine's, not the view's: a settings
     // object built without it must not read as a file from before the upgrade,
     // or the next launch would move a binding the user has since chosen.
     let mut settings = settings;
     settings.shortcuts_version = Settings::SHORTCUT_DEFAULTS_VERSION;
     state.engine.save_settings(settings.clone())?;
-    if before != settings.auto_check_updates {
+    if before
+        .as_ref()
+        .map(|previous| previous.auto_check_updates)
+        .unwrap_or(true)
+        != settings.auto_check_updates
+    {
         updates::preference_changed(&app);
     }
+    if before.as_ref().map(|previous| previous.theme) != Some(settings.theme) {
+        apply_theme(&app, settings.theme);
+    }
     Ok(())
+}
+
+/// Forces the app-wide appearance to the saved preference.
+///
+/// On macOS Tauri maps this to `NSApp.setAppearance`, so the window chrome, the
+/// tray menu, both panels and every web view's colour scheme follow together;
+/// `None` returns to following the system. Called before the first window is
+/// shown and again whenever the preference is saved.
+fn apply_theme(app: &AppHandle, preference: ThemePreference) {
+    let theme = match preference {
+        ThemePreference::System => None,
+        ThemePreference::Light => Some(tauri::Theme::Light),
+        ThemePreference::Dark => Some(tauri::Theme::Dark),
+    };
+    app.set_theme(theme);
 }
 
 /// The update as the shell holds it now. Every surface starts from this and then
@@ -610,12 +630,33 @@ fn open_translate_window(app: &AppHandle) {
         };
         app.state::<AppState>().put_prefill(prefill);
 
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.show();
-            let _ = window.set_focus();
-        }
+        show_main_window(&app);
         let _ = app.emit("selection-prefill", ());
     });
+}
+
+/// Shows the Translate Window and brings the app into the Dock while it is
+/// open. Neris stays a menu-bar app (`LSUIElement`, no Dock icon) once the
+/// window is closed again; the Dock presence lasts exactly as long as the window
+/// is on screen.
+fn show_main_window(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if let Err(error) = app.set_dock_visibility(true) {
+        eprintln!("Neris: the Dock icon could not be shown: {error}");
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// Hides the Translate Window and returns the app to a menu-bar-only presence.
+fn hide_main_window(app: &AppHandle, window: &tauri::WebviewWindow) {
+    let _ = window.hide();
+    #[cfg(target_os = "macos")]
+    if let Err(error) = app.set_dock_visibility(false) {
+        eprintln!("Neris: the Dock icon could not be hidden: {error}");
+    }
 }
 
 /// Where the remembered frame lives: its own file beside the settings document,
@@ -711,6 +752,7 @@ fn track_frame(app: &AppHandle) {
     // The event handler needs the window itself to read the half that did not
     // change (the size on a move, the position on a resize).
     let events_window = window.clone();
+    let events_app = app.clone();
     window.on_window_event(move |event| match event {
         tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
             if let Some(frame) = frame_of(&events_window) {
@@ -724,7 +766,7 @@ fn track_frame(app: &AppHandle) {
                     eprintln!("Neris: the window frame was not saved: {error}");
                 }
             }
-            let _ = events_window.hide();
+            hide_main_window(&events_app, &events_window);
         }
         _ => {}
     });
@@ -1132,6 +1174,14 @@ fn main() {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
             let settings = app.state::<AppState>().engine.settings();
+            // The saved appearance is applied before anything is shown (all three
+            // windows are created hidden), so the first paint is already in the
+            // right theme. A broken settings file follows the system.
+            let theme = settings
+                .as_ref()
+                .map(|settings| settings.theme)
+                .unwrap_or_default();
+            apply_theme(app.handle(), theme);
             // A settings file that cannot be read still boots with the shipped
             // shortcuts, so a broken file never leaves the app unreachable.
             let bindings = settings
@@ -1198,15 +1248,20 @@ fn main() {
             }
 
             // The onboarding is the first thing the app has to say, so the first
-            // launch opens the Translate Window to say it.
+            // launch opens the Translate Window to say it. Every later launch
+            // follows the saved preference, which is on by default; turning it
+            // off keeps Neris in the menu bar until a shortcut or the menu asks
+            // for the window.
             let first_launch = settings
+                .as_ref()
                 .map(|settings| !settings.onboarding_seen)
                 .unwrap_or(true);
-            if first_launch {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+            let open_at_launch = settings
+                .as_ref()
+                .map(|settings| settings.open_window_at_launch)
+                .unwrap_or(true);
+            if first_launch || open_at_launch {
+                show_main_window(app.handle());
             }
             Ok(())
         })

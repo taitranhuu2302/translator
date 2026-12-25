@@ -28,9 +28,9 @@ const KIND: Record<
   Notice["kind"],
   { icon: LucideIcon; className: string; titleClassName?: string }
 > = {
-  capture: { icon: AlertTriangle, className: "border-border/70 bg-card/60" },
-  offline: { icon: WifiOff, className: "border-border/70 bg-card/60" },
-  provider: { icon: CloudOff, className: "border-border/70 bg-card/60" },
+  capture: { icon: AlertTriangle, className: "border-warning/30 bg-warning/10" },
+  offline: { icon: WifiOff, className: "border-warning/30 bg-warning/10" },
+  provider: { icon: CloudOff, className: "border-warning/30 bg-warning/10" },
   error: {
     icon: AlertCircle,
     className: "border-destructive/40 bg-destructive/10",

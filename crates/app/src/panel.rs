@@ -33,6 +33,11 @@ const CURSOR_GAP: f64 = 10.0;
 /// the pointer moved onto it to press Copy.
 static ANCHOR: Mutex<Option<pointer::ScreenUnderCursor>> = Mutex::new(None);
 
+/// The top-left the popup was last placed at, in physical pixels. When the user
+/// drags the card somewhere else, a later resize keeps their position instead
+/// of snapping back to the cursor's anchor.
+static PLACED: Mutex<Option<(i32, i32)>> = Mutex::new(None);
+
 tauri_panel! {
     panel!(PopupPanel {
         config: {
@@ -96,6 +101,8 @@ pub fn show(app: &AppHandle) -> tauri::Result<()> {
     *ANCHOR.lock().expect("popup anchor lock") = screen;
     if let Some(screen) = screen {
         place(&window, screen)?;
+    } else {
+        *PLACED.lock().expect("popup position lock") = None;
     }
     panel.show_and_make_key();
     focus_webview(&window, panel.as_ref());
@@ -110,6 +117,14 @@ pub fn set_height(app: &AppHandle, content_height: f64) -> tauri::Result<()> {
         return Err(not_prepared());
     };
 
+    // Keep the top-left in hand: a moved card must stay where the user put it
+    // when its height changes.
+    let current = window.outer_position().ok();
+    let dragged = match (current, *PLACED.lock().expect("popup position lock")) {
+        (Some(current), Some((x, y))) => (current.x - x).abs() > 2 || (current.y - y).abs() > 2,
+        _ => false,
+    };
+
     window.set_size(tauri::LogicalSize::new(
         POPUP_WIDTH,
         pointer::clamp_popup_height(content_height),
@@ -119,6 +134,12 @@ pub fn set_height(app: &AppHandle, content_height: f64) -> tauri::Result<()> {
     // places it, and moving a window nobody can see would only look like a
     // flicker if it ever became visible first.
     if !window.is_visible().unwrap_or(false) {
+        return Ok(());
+    }
+    if dragged {
+        if let Some(position) = current {
+            window.set_position(position)?;
+        }
         return Ok(());
     }
     let anchor = *ANCHOR.lock().expect("popup anchor lock");
@@ -179,10 +200,11 @@ fn place(window: &WebviewWindow, screen: pointer::ScreenUnderCursor) -> tauri::R
         screen.desktop_pixels,
         scale,
     );
-    window.set_position(tauri::PhysicalPosition::new(
-        physical.x.round() as i32,
-        physical.y.round() as i32,
-    ))
+    let x = physical.x.round() as i32;
+    let y = physical.y.round() as i32;
+    window.set_position(tauri::PhysicalPosition::new(x, y))?;
+    *PLACED.lock().expect("popup position lock") = Some((x, y));
+    Ok(())
 }
 
 /// `show_and_make_key` makes the panel's *container* first responder, which

@@ -442,9 +442,6 @@ export function App() {
   const translateShortcut = formatShortcut(
     settings?.shortcuts.translate_window ?? FALLBACK_SHORTCUT,
   );
-  const replaceShortcut = formatShortcut(
-    settings?.shortcuts.replace ?? "Alt+Shift+R",
-  );
 
   const finishOnboarding = async () => {
     setSettings(await ipc.completeOnboarding());
@@ -459,11 +456,9 @@ export function App() {
       onModeChange={changeMode}
       onOpenHistory={openHistory}
       onOpenSettings={() => setSettingsOpen(true)}
-      translateShortcut={translateShortcut}
-      replaceShortcut={replaceShortcut}
     >
       {failure ? (
-        <div className="shrink-0 px-4 pt-4">
+        <div className="shrink-0 px-3 pt-3">
           <CaptureNoticeView
             notice={failure}
             granted={granted}
@@ -472,7 +467,7 @@ export function App() {
           />
         </div>
       ) : settingsError ? (
-        <div className="shrink-0 px-4 pt-4">
+        <div className="shrink-0 px-3 pt-3">
           <NoticeView notice={noticeForSettingsFailure(settingsError)} />
         </div>
       ) : null}
@@ -492,6 +487,8 @@ export function App() {
         onSwap={swap}
         canSwap={canSwap}
         shortcut={translateShortcut}
+        languagePair={settings?.language_pair}
+        onSettingsSaved={setSettings}
       />
 
       <HistorySheet

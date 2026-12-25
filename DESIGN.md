@@ -13,7 +13,7 @@
 | **Philosophy** | Imagination meets precision engineering — ocean depth, fluid movement, crafted warmth |
 | **Motto** | Dream like an artist. Build like an engineer. Finish like a craftsman. |
 | **Creative Source** | The ocean — depth, mystery, endless discovery |
-| **Theme** | **Dark-only** — no light mode. Designed for meetings, media consumption, and low-light environments |
+| **Themes** | **Light — Neris Ocean Mist** (`:root`, the default) and **Dark — Neris Ocean** (`.dark`), with a System / Light / Dark preference in Settings → Appearance |
 
 ---
 
@@ -26,7 +26,7 @@
 | Menu bar mark | `crates/app/icons/tray-template.svg`, rendered to `tray-template.png` | Status item, set `icon_as_template(true)` |
 | In-app mark | `ui/src/components/NerisMark.tsx` | Onboarding and the Settings header |
 
-The lockup keeps the brand blue `#0042CC` of the source artwork. That blue is an asset colour, not a UI token: nothing in `ui/src/index.css` uses it, and the interface itself stays on the Neris Ocean palette below.
+The lockup keeps the brand blue `#0042CC` of the source artwork. That blue is an asset colour, not a UI token: nothing in `ui/src/index.css` uses it, and the interface itself stays on the Neris Ocean / Ocean Mist palettes below.
 
 The app icon is the white mark on the ocean gradient, inside macOS's rounded-square tile with the transparent margin the Dock expects. The menu bar takes the black template PNG instead, so the system tints it to match the menu bar rather than showing a white square.
 
@@ -46,29 +46,55 @@ The app icon is the white mark on the ocean gradient, inside macOS's rounded-squ
 
 ### Actual Implementation (Map to shadcn/ui tokens)
 
-The app maps these conceptual tokens to shadcn/ui's semantic design token system:
+The app maps these conceptual tokens to shadcn/ui's semantic design token system. Both
+themes ship in `ui/src/index.css`: **`:root` is Light — Neris Ocean Mist** (the default)
+and **`.dark` is Dark — Neris Ocean**; `/theme.js` chooses the class before first paint
+from the effective colour scheme, and the shell forces the saved preference into the
+native app appearance.
 
-| shadcn Token | Value (HSL) | Conceptual Token | Purpose |
+#### Light — Neris Ocean Mist (`:root`, default)
+
+The light palette is ported verbatim from `neris-auth`: Sea Mist `#f4f6fb` background,
+Abyssal Ink `#141734` text, Foam White `#ffffff` cards, Harbor Blue `#154cc1` primary.
+Because white cards on Sea Mist differ by only 1.08:1, light elevation relies on the
+per-theme shadow tokens and borders, not on lightness.
+
+| shadcn Token | Light — Ocean Mist | Dark — Ocean (`.dark`) |
+| --- | --- | --- |
+| `--background` | `hsl(226, 45%, 97%)` | `hsl(234, 23%, 12%)` |
+| `--foreground` | `hsl(234, 45%, 14%)` | `hsl(228, 70%, 88%)` |
+| `--card` / `--popover` | `hsl(0, 0%, 100%)` | `hsl(232, 23%, 18%)` / `hsl(233, 22%, 22%)` |
+| `--primary` | `hsl(221, 80%, 42%)` | `hsl(220, 83%, 75%)` |
+| `--primary-foreground` | `hsl(0, 0%, 100%)` | `hsl(234, 23%, 12%)` |
+| `--secondary` | `hsl(224, 40%, 92%)` | `hsl(231, 19%, 26%)` |
+| `--secondary-foreground` | `hsl(234, 35%, 22%)` | `hsl(228, 28%, 73%)` |
+| `--muted` | `hsl(226, 35%, 94%)` | `hsl(236, 25%, 13%)` |
+| `--muted-foreground` | `hsl(228, 16%, 40%)` | `hsl(228, 22%, 68%)` |
+| `--accent` | `hsl(220, 80%, 94%)` | `hsl(222, 42%, 28%)` |
+| `--accent-foreground` | `hsl(234, 45%, 14%)` | `hsl(228, 70%, 88%)` |
+| `--destructive` | `hsl(350, 70%, 45%)` | `hsl(350, 74%, 73%)` |
+| `--border` | `hsl(228, 25%, 88%)` | `hsl(234, 19%, 26%)` |
+| `--input` | `hsl(228, 25%, 80%)` | `hsl(231, 16%, 34%)` |
+| `--ring` | `hsl(221, 80%, 42%)` | `hsl(220, 83%, 75%)` |
+
+**Dark refinements** (away from the original single-tier palette): `--popover` is a tier
+of its own (`hsl(233, 22%, 22%)`) instead of sharing `--secondary`; `--accent` is a tinted
+hover surface with light text instead of Aurora Blue with white text (~2.2:1); and
+`--muted-foreground` sits at 68% lightness so metadata reads quieter than content.
+
+#### Semantic tokens shared by both themes
+
+| Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--background` | `hsl(234, 23%, 12%)` | Deep Ocean | Main window body |
-| `--foreground` | `hsl(228, 70%, 88%)` | — | Primary text |
-| `--card` | `hsl(232, 23%, 18%)` | Ocean Navy | Card surfaces, elevated panels |
-| `--card-foreground` | `hsl(228, 70%, 88%)` | — | Card text |
-| `--popover` | `hsl(231, 19%, 26%)` | Marine Blue | Dropdowns, popovers |
-| `--popover-foreground` | `hsl(228, 70%, 88%)` | — | Popover text |
-| `--primary` | `hsl(220, 83%, 75%)` | Aurora Blue | Primary buttons, active states, recording indicator |
-| `--primary-foreground` | `hsl(234, 23%, 12%)` | Deep Ocean | Text on primary |
-| `--secondary` | `hsl(231, 19%, 26%)` | Marine Blue | Secondary buttons, subtle surfaces |
-| `--secondary-foreground` | `hsl(228, 28%, 73%)` | — | Secondary text |
-| `--muted` | `hsl(236, 25%, 13%)` | Deep Ocean (darkened) | Muted backgrounds |
-| `--muted-foreground` | `hsl(228, 28%, 73%)` | — | Muted/deemphasized text |
-| `--accent` | `hsl(220, 83%, 75%)` | Aurora Blue | Accent elements |
-| `--accent-foreground` | `hsl(0, 0%, 100%)` | — | Text on accent |
-| `--destructive` | `hsl(350, 74%, 73%)` | Warm Red | Delete, danger actions |
-| `--destructive-foreground` | `hsl(0, 0%, 100%)` | — | Text on destructive |
-| `--border` | `hsl(234, 19%, 26%)` | Marine Blue (subtle) | Borders, dividers |
-| `--input` | `hsl(231, 16%, 34%)` | — | Input fields border |
-| `--ring` | `hsl(220, 83%, 75%)` | Aurora Blue | Focus rings |
+| `--action` / `--action-foreground` | Harbor Blue / white | `hsl(220, 80%, 55%)` / white | Solid primary buttons and default badges — white text on deep blue (5.0:1 light, 4.66:1 dark). `--primary` stays the lighter accent for text and icons. |
+| `--warning` / `--warning-foreground` | `hsl(32, 80%, 38%)` / white | `hsl(40, 69%, 72%)` / Deep Ocean | Non-fatal notices (capture, offline, provider) |
+| `--overlay` | `hsla(234, 45%, 14%, 0.22)` | `hsla(0, 0%, 0%, 0.24)` | Dialog / sheet backdrop |
+| `--hud` / `--hud-foreground` | dark translucent (`hsla(234, 45%, 8%, 0.86)`) / near-white | same family | Replace HUD capsule — always dark, like macOS HUDs |
+| `--elevation-sm…xl` | stronger light shadows | current dark shadows | Mapped to Tailwind `shadow-sm…xl`; light cards need them to separate from Sea Mist |
+| `--elevation-panel` | two-layer contact + soft shadow | deeper two-layer shadow | Popup (`shadow-panel`) |
+
+Chart and `--sidebar-*` sets follow `neris-auth` for both themes (`ui/src/index.css`).
+`--radius: 0.75rem` is shared; floating cards use the 16px tier `--radius-panel`.
 
 ### Sidebar Palette
 
@@ -115,16 +141,21 @@ Inter's stylistic alternates for a more refined, modern look.
 
 ### Scale
 
-| Class | Size | Weight | Usage |
+The UI follows the macOS type ramp through custom Tailwind theme tokens, with Inter's
+optical tracking (`--tracking-ui`, `--tracking-content`, `--tracking-display`). Section
+headers use **title-style capitalization**, not all caps.
+
+| Token | Size / line height | Weight | Usage |
 | --- | --- | --- | --- |
-| `text-xs` | 12px | 400 | Footer text, legal, meta labels |
-| `text-sm` | 14px | 400 | Descriptive text, secondary info |
-| `text-base` | 16px | 400–500 | Body text, labels, inputs |
-| `text-lg` | 18px | 500–600 | Card titles, section headers |
-| `text-xl` | 20px | 600 | Page titles |
-| `text-2xl` | 24px | 600–700 | Major section headings |
-| `text-3xl` | 32px | 700 | Overlay transcript (large) |
-| `text-4xl` | 36px+ | 700 | Hero text, brand |
+| `text-2xs` | 11 / 14px | 400–500 | Kbd, footnotes, meta inside badges |
+| `text-xs` (+ `text-xs`) | 12 / 15px | 400–500 | Labels, helpers, pane metadata |
+| `text-body` | 13 / 16px | 400–600 | UI body, control labels, row titles |
+| `text-content` | 15 / 22px | 400 | Translation and Improve content (Vietnamese diacritics need the room) |
+| `text-title` | 17 / 22px | 600 | Sheet/dialog titles |
+| `text-display` | 26 / 32px | 600 | Onboarding title |
+
+Legacy Tailwind steps (`text-sm`, `text-lg`, …) remain available but new UI should use
+the row above. Raw `text-[…]` sizes are no longer used in app components.
 
 ### Line Height
 
@@ -224,7 +255,7 @@ The app takes strong visual cues from macOS as the primary design target:
 | **Scrollbars** | Overlay scrollbars (thin, auto-hide) via `ScrollArea` component |
 | **Animations** | Spring-style easing (0.4–0.6s `ease-out`) for reveals; 0.2s `ease` for micro-interactions |
 | **Icons** | Lucide outlined — thin, consistent stroke width, matching SF Symbols weight |
-| **Dark-only** | All surfaces are dark; no light mode toggle exists |
+| **Themes** | Light Ocean Mist and Dark Ocean; the preference lives in Settings → Appearance (System / Light / Dark) and the shell applies it app-wide |
 
 ---
 

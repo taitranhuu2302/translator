@@ -1,7 +1,10 @@
 # Install Neris
 
-Neris is a menu-bar app: it has no Dock icon and no window at launch. After
-installing, look for the **N mark in the menu bar**.
+Neris lives in the menu bar. Launching it opens the **Translate Window** and
+shows a Dock icon while that window is open; closing the window leaves Neris in
+the menu bar only. Turn **Open Translate Window at launch** off in Settings →
+Startup to start in the menu bar instead. After installing, look for the **N
+mark in the menu bar**.
 
 ## Requirements
 
@@ -29,9 +32,16 @@ installing, look for the **N mark in the menu bar**.
 
 ## First run
 
-Onboarding asks for your Language Pair (English ⇄ Vietnamese by default) and
-offers to start Neris at login. A provider key is not required: the app falls
-back to a keyless provider until you add one in Settings.
+Onboarding shows the four shortcuts and asks for Accessibility; **Start Neris
+at login** lives in Settings → Startup. Settings → Language Pair picks either
+side (From and To) from English, Vietnamese, Japanese, Korean, Chinese
+(Simplified) and Thai — English ⇄ Vietnamese on first launch. A provider key is
+not required: the app falls back to a keyless provider until you add one in
+Settings.
+
+Settings → Appearance offers **System**, **Light** and **Dark**; System follows
+the Mac's appearance. The window, popup, menu-bar menu and Replace HUD follow
+together (the HUD stays dark in both themes, like a macOS HUD).
 
 The four shortcuts are `⌥⇧D` (Quick Translate), `⌥⇧R` (Replace), `⌥⇧S` (Read
 Aloud) and `⌥⇧E` (Translate Window). They are editable in Settings.

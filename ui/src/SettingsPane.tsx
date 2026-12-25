@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
 import { formatShortcut } from "./format";
 import {
@@ -18,10 +13,10 @@ import {
   type Settings,
   type ShortcutAction,
   type ShortcutStatus,
+  type ThemePreference,
 } from "./ipc";
-import { languageName, OFFERED_LANGUAGES } from "./languageLabel";
+import { LanguagePairControls } from "./LanguagePairControls";
 import { ProviderSettings } from "./ProviderSettings";
-import { directionSentence } from "./settingsView";
 import { captureBinding, type KeyPress } from "./shortcuts";
 import { settingsWriter } from "./settingsWrite";
 import { UpdateSettings } from "./UpdateSettings";
@@ -51,6 +46,13 @@ const ACTIONS: { action: ShortcutAction; label: string; description: string }[] 
     },
   ];
 
+const THEMES: { theme: ThemePreference; label: string; icon: typeof SunIcon }[] =
+  [
+    { theme: "system", label: "System", icon: MonitorIcon },
+    { theme: "light", label: "Light", icon: SunIcon },
+    { theme: "dark", label: "Dark", icon: MoonIcon },
+  ];
+
 /**
  * Everything the Settings surface changes: one Target for the Language Pair, four
  * global shortcuts captured by pressing them, the provider rows, and the reset.
@@ -68,8 +70,11 @@ export function SettingsPane({
   const [problems, setProblems] = useState<
     Partial<Record<ShortcutAction, string>>
   >({});
-  const [pairNotice, setPairNotice] = useState<string | null>(null);
   const [historyNotice, setHistoryNotice] = useState<string | null>(null);
+  const [themeNotice, setThemeNotice] = useState<string | null>(null);
+  const [openAtLaunchNotice, setOpenAtLaunchNotice] = useState<string | null>(
+    null,
+  );
   const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [resetProblems, setResetProblems] = useState<string[]>([]);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -130,6 +135,43 @@ export function SettingsPane({
       } catch {
         // The actual state stays unknown; the switch keeps its last value.
       }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // The shell applies the saved appearance to the whole app as a side effect of
+  // this save, so the native chrome and every window follow at once.
+  const saveTheme = async (theme: ThemePreference) => {
+    setBusy(true);
+    setThemeNotice(null);
+    try {
+      const outcome = await settingsWriter.change({ kind: "theme", theme });
+      if (outcome.mirror === null) {
+        setThemeNotice(outcome.problem);
+        return;
+      }
+      onSettingsSaved(outcome.mirror.settings);
+      setThemeNotice(outcome.notice);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveOpenAtLaunch = async (enabled: boolean) => {
+    setBusy(true);
+    setOpenAtLaunchNotice(null);
+    try {
+      const outcome = await settingsWriter.change({
+        kind: "open_window_at_launch",
+        enabled,
+      });
+      if (outcome.mirror === null) {
+        setOpenAtLaunchNotice(outcome.problem);
+        return;
+      }
+      onSettingsSaved(outcome.mirror.settings);
+      setOpenAtLaunchNotice(outcome.notice);
     } finally {
       setBusy(false);
     }
@@ -213,22 +255,6 @@ export function SettingsPane({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [recording, applyRebind]);
 
-  const savePair = async (target: string) => {
-    setBusy(true);
-    setPairNotice(null);
-    try {
-      const outcome = await settingsWriter.change({ kind: "target", target });
-      if (outcome.mirror === null) {
-        setPairNotice(outcome.problem);
-        return;
-      }
-      onSettingsSaved(outcome.mirror.settings);
-      setPairNotice(outcome.notice);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const reset = async () => {
     setBusy(true);
     setResetNotice(null);
@@ -255,102 +281,140 @@ export function SettingsPane({
   const problemConflicts = launchConflicts.filter(
     (status) => status.problem !== null,
   );
-  const knownTarget = OFFERED_LANGUAGES.some(
-    (language) => language.code === settings.language_pair.target,
-  );
 
   return (
-    <div className="flex flex-col gap-7 px-4 py-5">
-      <Section title="Language Pair">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="target-language">Target</Label>
-          <Select
-            value={settings.language_pair.target}
-            onValueChange={(value) => {
-              void savePair(value as string);
-            }}
-            disabled={busy}
-          >
-            <SelectTrigger id="target-language" className="w-full">
-              {/* The trigger names the language, not its code: Base UI prints
-                  the raw value unless told how to read it. */}
-              <SelectValue>
-                {(value) => languageName(String(value ?? ""))}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {OFFERED_LANGUAGES.map((language) => (
-                <SelectItem key={language.code} value={language.code}>
-                  {language.name}
-                </SelectItem>
+    <div className="flex flex-col gap-6 px-4 py-4">
+      <Section title="Appearance">
+        <Group>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <Label id="appearance-label" className="font-normal">
+                Theme
+              </Label>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                Follows the Mac, or stays Light or Dark.
+              </p>
+            </div>
+            <div
+              role="group"
+              aria-labelledby="appearance-label"
+              className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5"
+            >
+              {THEMES.map(({ theme, label, icon: Icon }) => (
+                <button
+                  key={theme}
+                  type="button"
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={settings.theme === theme}
+                  disabled={busy}
+                  onClick={() => {
+                    void saveTheme(theme);
+                  }}
+                  className={cn(
+                    "inline-flex size-7 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+                    settings.theme === theme &&
+                      "bg-card text-foreground shadow-sm",
+                  )}
+                >
+                  <Icon aria-hidden="true" className="size-3.5" />
+                </button>
               ))}
-              {/* A Target saved outside this view still shows instead of a blank
-                  select; choosing an offered language replaces it. */}
-              {knownTarget ? null : (
-                <SelectItem value={settings.language_pair.target}>
-                  {languageName(settings.language_pair.target)}
-                </SelectItem>
-              )}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground" aria-live="polite">
-            {directionSentence(settings.language_pair)}
-          </p>
-          {pairNotice ? (
-            <p className="text-xs text-muted-foreground">{pairNotice}</p>
+            </div>
+          </div>
+          {themeNotice ? (
+            <p className="text-xs text-muted-foreground">{themeNotice}</p>
           ) : null}
-        </div>
+        </Group>
+      </Section>
+
+      <Section title="Language Pair">
+        <Group>
+          <LanguagePairControls
+            pair={settings.language_pair}
+            onSettingsSaved={onSettingsSaved}
+          />
+        </Group>
       </Section>
 
       <Section title="Startup">
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="start-at-login" className="font-normal">
-            Start Neris at login
-          </Label>
-          <Switch
-            id="start-at-login"
-            checked={loginEnabled ?? false}
-            disabled={busy || loginEnabled === null}
-            onCheckedChange={(checked) => {
-              void saveStartAtLogin(checked);
-            }}
-          />
-        </div>
-        {loginProblem ? (
-          <p className="text-xs text-destructive" role="alert">
-            {loginProblem}
-          </p>
-        ) : null}
+        <Group className="gap-0 p-0">
+          <div className="divide-y divide-border/50">
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+              <Label htmlFor="start-at-login" className="font-normal">
+                Start Neris at login
+              </Label>
+              <Switch
+                id="start-at-login"
+                checked={loginEnabled ?? false}
+                disabled={busy || loginEnabled === null}
+                onCheckedChange={(checked) => {
+                  void saveStartAtLogin(checked);
+                }}
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+              <div className="min-w-0">
+                <Label htmlFor="open-at-launch" className="font-normal">
+                  Open Translate Window at launch
+                </Label>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  Off keeps Neris in the menu bar until you ask for the window.
+                </p>
+              </div>
+              <Switch
+                id="open-at-launch"
+                checked={settings.open_window_at_launch}
+                disabled={busy}
+                onCheckedChange={(checked) => {
+                  void saveOpenAtLaunch(checked);
+                }}
+              />
+            </div>
+          </div>
+          {loginProblem ? (
+            <p className="px-3.5 pb-3 text-xs text-destructive" role="alert">
+              {loginProblem}
+            </p>
+          ) : null}
+          {openAtLaunchNotice ? (
+            <p className="px-3.5 pb-3 text-xs text-muted-foreground">
+              {openAtLaunchNotice}
+            </p>
+          ) : null}
+        </Group>
       </Section>
 
       <Section title="History">
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="save-history" className="font-normal">
-            Save translations to History
-          </Label>
-          <Switch
-            id="save-history"
-            checked={settings.save_history}
-            disabled={busy}
-            onCheckedChange={(checked) => {
-              void saveHistory(checked);
-            }}
-          />
-        </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Off by default. Entries already saved stay on this Mac and can still be
-          opened from History.
-        </p>
-        {historyNotice ? (
-          <p className="text-xs text-muted-foreground">{historyNotice}</p>
-        ) : null}
+        <Group>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="save-history" className="font-normal">
+              Save translations to History
+            </Label>
+            <Switch
+              id="save-history"
+              checked={settings.save_history}
+              disabled={busy}
+              onCheckedChange={(checked) => {
+                void saveHistory(checked);
+              }}
+            />
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Off by default. Entries already saved stay on this Mac and can still be
+            opened from History.
+          </p>
+          {historyNotice ? (
+            <p className="text-xs text-muted-foreground">{historyNotice}</p>
+          ) : null}
+        </Group>
       </Section>
 
       <Section title="Shortcuts">
         {problemConflicts.length > 0 ? (
           <div
             role="status"
-            className="rounded-lg border border-border/70 bg-card/60 px-3 py-2.5"
+            className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5"
           >
             <p className="text-xs text-foreground">
               These shortcuts were not live when Neris started:
@@ -373,49 +437,53 @@ export function SettingsPane({
           Alt, Cmd or Shift is required.
         </p>
 
-        <div className="flex flex-col gap-2">
-          {ACTIONS.map(({ action, label, description }) => (
-            <div
-              key={action}
-              className="flex flex-col gap-1.5 rounded-lg border border-border/60 bg-card/50 px-3 py-2.5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground">{label}</p>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {description}
+        <Group className="gap-0 p-0">
+          <div className="divide-y divide-border/50">
+            {ACTIONS.map(({ action, label, description }) => (
+              <div
+                key={action}
+                className="flex flex-col gap-1.5 px-3.5 py-3"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-body font-medium tracking-ui text-foreground">
+                      {label}
+                    </p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      {description}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {recording === action ? (
+                      <span className="text-xs text-primary">
+                        Press the combination…
+                      </span>
+                    ) : (
+                      <Kbd>{formatShortcut(settings.shortcuts[action])}</Kbd>
+                    )}
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() =>
+                        setRecording(recording === action ? null : action)
+                      }
+                      disabled={
+                        busy || (recording !== null && recording !== action)
+                      }
+                    >
+                      {recording === action ? "Listening…" : "Change"}
+                    </Button>
+                  </div>
+                </div>
+                {problems[action] ? (
+                  <p className="text-xs text-destructive" role="alert">
+                    {problems[action]}
                   </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {recording === action ? (
-                    <span className="text-xs text-primary">
-                      Press the combination…
-                    </span>
-                  ) : (
-                    <Kbd>{formatShortcut(settings.shortcuts[action])}</Kbd>
-                  )}
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() =>
-                      setRecording(recording === action ? null : action)
-                    }
-                    disabled={
-                      busy || (recording !== null && recording !== action)
-                    }
-                  >
-                    {recording === action ? "Listening…" : "Change"}
-                  </Button>
-                </div>
+                ) : null}
               </div>
-              {problems[action] ? (
-                <p className="text-xs text-destructive" role="alert">
-                  {problems[action]}
-                </p>
-              ) : null}
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </Group>
       </Section>
 
       <Section title="Providers">
@@ -426,53 +494,57 @@ export function SettingsPane({
       </Section>
 
       <Section title="Updates">
-        <UpdateSettings
-          settings={settings}
-          onSettingsSaved={onSettingsSaved}
-        />
+        <Group>
+          <UpdateSettings
+            settings={settings}
+            onSettingsSaved={onSettingsSaved}
+          />
+        </Group>
       </Section>
 
       <Section title="Reset">
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Puts back the shipped shortcuts and English ⇄ Vietnamese. History and
-          API keys are kept.
-        </p>
-        {confirmReset ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="destructive" onClick={reset} disabled={busy}>
-              Reset shortcuts and language pair
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setConfirmReset(false)}
-              disabled={busy}
-            >
-              Keep my settings
-            </Button>
-          </div>
-        ) : (
-          <div>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmReset(true)}
-              disabled={busy}
-            >
-              Reset shortcuts and language pair…
-            </Button>
-          </div>
-        )}
-        {resetNotice ? (
-          <p className="text-xs text-muted-foreground">{resetNotice}</p>
-        ) : null}
-        {resetProblems.length > 0 ? (
-          <ul className="flex flex-col gap-1">
-            {resetProblems.map((problem) => (
-              <li className="text-xs text-destructive" key={problem}>
-                {problem}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <Group>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Puts back the shipped shortcuts and the default language pair.
+            History and API keys are kept.
+          </p>
+          {confirmReset ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="destructive" onClick={reset} disabled={busy}>
+                Reset shortcuts and language pair
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setConfirmReset(false)}
+                disabled={busy}
+              >
+                Keep my settings
+              </Button>
+            </div>
+          ) : (
+            <div>
+              <Button
+                variant="outline"
+                onClick={() => setConfirmReset(true)}
+                disabled={busy}
+              >
+                Reset shortcuts and language pair…
+              </Button>
+            </div>
+          )}
+          {resetNotice ? (
+            <p className="text-xs text-muted-foreground">{resetNotice}</p>
+          ) : null}
+          {resetProblems.length > 0 ? (
+            <ul className="flex flex-col gap-1">
+              {resetProblems.map((problem) => (
+                <li className="text-xs text-destructive" key={problem}>
+                  {problem}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Group>
       </Section>
     </div>
   );
@@ -482,12 +554,32 @@ export function SettingsPane({
  * sheet already has one title. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-[0.6875rem] font-medium tracking-[0.09em] text-muted-foreground uppercase">
+    <section className="flex flex-col gap-2">
+      <h3 className="select-none px-0.5 text-xs font-semibold tracking-ui text-muted-foreground">
         {title}
       </h3>
       {children}
     </section>
+  );
+}
+
+/** One inset group: the macOS grouped-form look, one card per section. */
+function Group({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col gap-3 rounded-lg border border-border/60 bg-card px-3.5 py-3",
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }
 

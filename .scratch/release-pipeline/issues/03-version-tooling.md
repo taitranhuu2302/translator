@@ -11,7 +11,7 @@ version. The first version cut with this tool is `0.3.0`.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** done
 
 - [ ] `./scripts/version.sh` prints `0.3.0` after the first bump and nothing else.
 - [ ] `./scripts/set-version.sh 0.3.0` leaves `check-identity.sh` green and

@@ -23,7 +23,7 @@ import { REPLACE_PHASE_COPY } from "./statusCopy";
  * the card's own border. The page adds both when it reports its height, because
  * the shell sizes the window, not the card.
  */
-const OUTER_PADDING = 10;
+const OUTER_PADDING = 16;
 const CARD_BORDER = 1;
 
 /**
@@ -223,17 +223,20 @@ export function Popup() {
       : null;
 
   return (
-    <main className="flex h-full flex-col p-2.5">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border/40 bg-card text-card-foreground shadow-lg">
+    <main className="flex h-full flex-col p-4">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-panel border border-border/60 bg-card text-card-foreground shadow-panel">
+        {/* The header is the card's drag handle. `deep` covers its text too;
+            the Copy button in the footer is clickable and stays a click. */}
         <header
           ref={header}
-          className="flex h-9 shrink-0 items-center gap-2 border-b border-border/40 px-3"
+          data-tauri-drag-region="deep"
+          className="flex h-8 shrink-0 select-none items-center gap-2 border-b border-border/40 px-3.5"
         >
-          <span className="text-[0.6875rem] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+          <span className="text-2xs font-medium tracking-ui text-muted-foreground">
             Quick Translate
           </span>
           {answer ? (
-            <span className="ml-auto truncate text-[0.6875rem] text-muted-foreground">
+            <span className="ml-auto truncate text-2xs text-muted-foreground">
               {directionLabel(answer)} · {providerLabel(answer.provider)}
             </span>
           ) : null}
@@ -259,7 +262,7 @@ export function Popup() {
             ) : null}
 
             {answer ? (
-              <p className="text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-foreground/90">
+              <p className="text-content tracking-content whitespace-pre-wrap text-foreground/95">
                 {answer.text}
               </p>
             ) : null}
@@ -278,7 +281,8 @@ export function Popup() {
 
         <footer
           ref={footer}
-          className="flex h-8 shrink-0 items-center gap-2 border-t border-border/40 px-3 text-[0.6875rem] text-muted-foreground"
+          data-tauri-drag-region="deep"
+          className="flex h-8 shrink-0 select-none items-center gap-2 border-t border-border/40 px-3.5 text-2xs text-muted-foreground"
         >
           <span className="truncate">
             {answer ? "Enter replaces · Esc dismisses" : "Esc dismisses"}
@@ -287,7 +291,7 @@ export function Popup() {
             <Button
               size="xs"
               variant="ghost"
-              className="ml-auto h-6 shrink-0 px-2 text-[0.6875rem] text-foreground/80 hover:text-foreground"
+              className="ml-auto h-6 shrink-0 px-2 text-2xs text-foreground/80 hover:text-foreground"
               onClick={() => void copy()}
             >
               {copied ? "Copied" : "Copy"}
@@ -304,7 +308,7 @@ function StatusLine({ label }: { label: string }) {
   return (
     <p
       role="status"
-      className="flex items-center gap-2 text-sm text-muted-foreground"
+      className="flex items-center gap-2 text-body text-muted-foreground"
     >
       <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
       {label}

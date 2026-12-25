@@ -26,7 +26,7 @@ pub use language::{guess_language, Direction, Language, LanguagePair};
 pub use model::{
     utf16_length, HistoryEntry, ImproveDelta, ImprovePart, Improvement, Mode, PopupPrefill,
     ProviderId, ProviderStatus, ProviderTranslation, QuickTranslation, ReadAloud, Replacement,
-    Selection, Settings, ShortcutBindings, TextOutcome, Timestamp, Translation,
+    Selection, Settings, ShortcutBindings, TextOutcome, ThemePreference, Timestamp, Translation,
 };
 pub use ports::{
     CredentialStore, HistoryStore, HttpClient, HttpMethod, HttpRequest, HttpResponse,

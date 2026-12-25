@@ -64,12 +64,14 @@ export function ProviderKeyRow({
   const configured = isConfigured(config.provider, state.status);
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-border/60 bg-card/50 px-3 py-3">
+    <div className="flex flex-col gap-2.5 px-3.5 py-3">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-sm text-foreground">{config.title}</h4>
+        <h4 className="text-body font-medium tracking-ui text-foreground">
+          {config.title}
+        </h4>
         <Badge
           variant={configured ? "secondary" : "outline"}
-          className="text-[0.625rem] leading-none"
+          className="text-2xs leading-none"
         >
           {configured ? "Key saved" : "No key"}
         </Badge>

@@ -27,10 +27,12 @@ export function EmptyState({
     >
       <Icon
         aria-hidden="true"
-        strokeWidth={1.5}
-        className="size-5 text-muted-foreground/70"
+        strokeWidth={1.75}
+        className="size-5 text-muted-foreground/80"
       />
-      <p className="text-sm text-foreground/80">{title}</p>
+      <p className="text-body font-medium tracking-ui text-foreground/80">
+        {title}
+      </p>
       {detail ? (
         <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">
           {detail}

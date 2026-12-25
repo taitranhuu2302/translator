@@ -25,6 +25,8 @@ const saved: Settings = {
   onboarding_seen: true,
   auto_check_updates: true,
   save_history: false,
+  theme: "system",
+  open_window_at_launch: true,
 };
 
 /** What a reset writes: the shipped shortcuts and pair, every other field kept. */
@@ -120,11 +122,11 @@ function mirroredStatus(outcome: ProviderKeyChange): ProviderStatus | null {
   return outcome.mirror === null ? null : outcome.mirror.status;
 }
 
-describe("changing the Target", () => {
+describe("changing the Language Pair", () => {
   it("saves the whole settings object and returns it to mirror", async () => {
     const { writer, calls } = harness();
 
-    const outcome = await writer.change({ kind: "target", target: "vi" });
+    const outcome = await writer.change({ kind: "language_pair", side: "target", language: "vi" });
 
     const expected: Settings = {
       ...saved,
@@ -143,7 +145,7 @@ describe("a settings read that fails", () => {
       },
     });
 
-    const outcome = await writer.change({ kind: "target", target: "vi" });
+    const outcome = await writer.change({ kind: "language_pair", side: "target", language: "vi" });
 
     expect(outcome.mirror).toBeNull();
     expect(outcome).toMatchObject({
@@ -161,7 +163,7 @@ describe("a write that fails", () => {
       },
     });
 
-    const outcome = await writer.change({ kind: "target", target: "vi" });
+    const outcome = await writer.change({ kind: "language_pair", side: "target", language: "vi" });
 
     expect(outcome.mirror).toBeNull();
     expect(outcome).toMatchObject({
@@ -174,7 +176,7 @@ describe("a mutation that changes nothing", () => {
   it("saves nothing and leaves the shown settings equal to the saved ones", async () => {
     const { writer, calls } = harness();
 
-    const outcome = await writer.change({ kind: "target", target: "en" });
+    const outcome = await writer.change({ kind: "language_pair", side: "target", language: "en" });
 
     expect(calls.saves).toEqual([]);
     expect(mirroredSettings(outcome)).toEqual(saved);
@@ -318,6 +320,105 @@ describe("changing whether History is saved", () => {
     const outcome = await writer.change({
       kind: "save_history",
       enabled: false,
+    });
+
+    expect(calls.saves).toEqual([]);
+    expect(mirroredSettings(outcome)).toEqual(saved);
+    expect(settingsNotice(outcome)).toBeNull();
+  });
+});
+
+describe("changing the appearance", () => {
+  it("saves the whole settings object and names the chosen appearance", async () => {
+    const { writer, calls } = harness();
+
+    const outcome = await writer.change({ kind: "theme", theme: "dark" });
+
+    const expected: Settings = { ...saved, theme: "dark" };
+    expect(mirroredSettings(outcome)).toEqual(expected);
+    expect(calls.saves).toEqual([expected]);
+    expect(settingsNotice(outcome)).toBe("Appearance set to Dark.");
+  });
+
+  it("names the system appearance when following the Mac", async () => {
+    const { writer } = harness({
+      read: async () => ({ ...saved, theme: "light" }),
+    });
+
+    const outcome = await writer.change({ kind: "theme", theme: "system" });
+
+    expect(settingsNotice(outcome)).toBe(
+      "Appearance set to the system appearance.",
+    );
+  });
+
+  it("says nothing and saves nothing when the appearance already has that value", async () => {
+    const { writer, calls } = harness();
+
+    const outcome = await writer.change({ kind: "theme", theme: "system" });
+
+    expect(calls.saves).toEqual([]);
+    expect(mirroredSettings(outcome)).toEqual(saved);
+    expect(settingsNotice(outcome)).toBeNull();
+  });
+
+  it("does not mirror a failed save", async () => {
+    const { writer } = harness({
+      save: async () => {
+        throw new Error("the settings file refused");
+      },
+    });
+
+    const outcome = await writer.change({ kind: "theme", theme: "light" });
+
+    expect(outcome.mirror).toBeNull();
+    expect(outcome).toMatchObject({
+      problem: "The setting could not be saved.",
+    });
+  });
+});
+
+describe("changing whether the window opens at launch", () => {
+  it("saves the whole settings object and says the window will open", async () => {
+    const { writer, calls } = harness({
+      read: async () => ({ ...saved, open_window_at_launch: false }),
+    });
+
+    const outcome = await writer.change({
+      kind: "open_window_at_launch",
+      enabled: true,
+    });
+
+    const expected: Settings = { ...saved, open_window_at_launch: true };
+    expect(mirroredSettings(outcome)).toEqual(expected);
+    expect(calls.saves).toEqual([expected]);
+    expect(settingsNotice(outcome)).toBe(
+      "The Translate Window will open at launch.",
+    );
+  });
+
+  it("says Neris will start in the menu bar only when turned off", async () => {
+    const { writer, calls } = harness();
+
+    const outcome = await writer.change({
+      kind: "open_window_at_launch",
+      enabled: false,
+    });
+
+    expect(calls.saves).toEqual([
+      { ...saved, open_window_at_launch: false },
+    ]);
+    expect(settingsNotice(outcome)).toBe(
+      "Neris will start in the menu bar only.",
+    );
+  });
+
+  it("says nothing and saves nothing when the setting already has that value", async () => {
+    const { writer, calls } = harness();
+
+    const outcome = await writer.change({
+      kind: "open_window_at_launch",
+      enabled: true,
     });
 
     expect(calls.saves).toEqual([]);

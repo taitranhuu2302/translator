@@ -13,7 +13,7 @@ has to import a certificate under that name.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** done
 
 - [ ] `./scripts/build.sh` produces the same signed `target/bundle/Neris.app`
       as before, with every existing assertion intact.

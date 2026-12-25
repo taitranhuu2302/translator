@@ -12,7 +12,7 @@ update private key and refuses a placeholder public key in `tauri.conf.json`.
 
 **Blocked by:** 02, 03
 
-**Status:** in-progress
+**Status:** done
 
 - [ ] `./scripts/release.sh` on a signed universal bundle writes the five files
       and no others.

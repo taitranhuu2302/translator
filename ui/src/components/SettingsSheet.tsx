@@ -37,10 +37,10 @@ export function SettingsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-[440px] gap-0 p-0 sm:max-w-[440px]"
+        className="w-[468px] gap-0 p-0 sm:max-w-[468px]"
       >
-        <SheetHeader className="gap-1 border-b border-border/60 px-4 py-3.5 pr-12">
-          <SheetTitle className="flex items-center gap-2">
+        <SheetHeader className="gap-1 select-none border-b border-border/50 px-4 py-3.5 pr-12">
+          <SheetTitle className="flex items-center gap-2 text-title font-semibold tracking-display">
             <NerisMark className="h-4 w-4 text-primary" />
             Settings
           </SheetTitle>

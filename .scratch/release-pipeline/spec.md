@@ -1,6 +1,6 @@
 # Release pipeline and in-app updates
 
-Status: in-progress
+Status: done — shipped in v0.2.0 (2026-11-22)
 
 ## Problem Statement
 

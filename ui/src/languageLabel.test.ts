@@ -15,8 +15,19 @@ describe("writing a Direction", () => {
     );
   });
 
+  it("names the added languages and their scripts", () => {
+    expect(directionLabel({ source: "ja", target: "en" })).toBe(
+      "Japanese → English",
+    );
+    expect(languageName("ko")).toBe("Korean");
+    expect(languageName("zh-Hans")).toBe("Chinese (Simplified)");
+    expect(languageName("th")).toBe("Thai");
+  });
+
   it("writes a language it does not offer by its own code", () => {
-    expect(directionLabel({ source: "ja", target: "en" })).toBe("ja → English");
-    expect(languageName("ja")).toBe("ja");
+    expect(directionLabel({ source: "fr", target: "en" })).toBe(
+      "fr → English",
+    );
+    expect(languageName("fr")).toBe("fr");
   });
 });

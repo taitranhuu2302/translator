@@ -31,6 +31,7 @@ import type {
   Translation,
 } from "../ipc";
 import { MOCK_SETTINGS } from "./mockIpc";
+import { PreviewThemeSwitch } from "./PreviewThemeSwitch";
 import { CaptureNoticeView, NoticeView } from "../NoticeView";
 import { Onboarding } from "../Onboarding";
 import type { Notice } from "../notice";
@@ -270,6 +271,7 @@ export function PreviewApp() {
   };
   const scene = SCENES.find((candidate) => candidate.id === sceneId) ?? SCENES[0];
   const [historyQuery, setHistoryQuery] = useState("");
+  const [settings, setSettings] = useState(MOCK_SETTINGS);
 
   useEffect(() => {
     const onHashChange = () => setScene(sceneFromHash());
@@ -296,8 +298,6 @@ export function PreviewApp() {
           onModeChange={switchMode}
           onOpenHistory={() => undefined}
           onOpenSettings={() => undefined}
-          translateShortcut="⌥⇧E"
-          replaceShortcut="⌥⇧R"
         >
           {scene.id === "notices" ? (
             <NoticesScene />
@@ -319,6 +319,8 @@ export function PreviewApp() {
               onSwap={() => undefined}
               canSwap={scene.state === "done"}
               shortcut="⌥⇧E"
+              languagePair={settings.language_pair}
+              onSettingsSaved={(next) => setSettings({ ...next })}
             />
           )}
 
@@ -342,16 +344,16 @@ export function PreviewApp() {
               onOpenChange={(open) => {
                 if (!open) setSceneId("translate-done");
               }}
-              settings={scene.overlay.error ? null : MOCK_SETTINGS}
+              settings={scene.overlay.error ? null : settings}
               error={scene.overlay.error}
-              onSettingsSaved={() => undefined}
+              onSettingsSaved={(next) => setSettings({ ...next })}
             />
           ) : null}
 
           {scene.overlay?.kind === "onboarding" ? (
             <Onboarding
               key={scene.id}
-              shortcuts={MOCK_SETTINGS.shortcuts}
+              shortcuts={settings.shortcuts}
               granted={false}
               onDone={async () => setSceneId("translate-done")}
             />
@@ -386,6 +388,7 @@ function PreviewBar({
         </SelectContent>
       </Select>
       <span className="ml-auto">Dev only — never shipped</span>
+      <PreviewThemeSwitch />
     </div>
   );
 }

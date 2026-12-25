@@ -14,7 +14,7 @@ publishing, and what to do when an update cannot be installed.
 
 **Blocked by:** 01, 03, 04, 05
 
-**Status:** in-progress
+**Status:** done
 
 - [ ] A `v0.3.0` tag on a `0.3.0` tree produces a draft release with five
       assets and notes naming the commits since `v0.2.0` (or the first commit).

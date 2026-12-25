@@ -16,6 +16,9 @@ export type Language = string;
 
 export type Mode = "translate" | "improve";
 
+/** The saved appearance preference. `system` follows the Mac's appearance. */
+export type ThemePreference = "system" | "light" | "dark";
+
 export type ProviderId = "azure" | "my_memory" | "groq";
 
 export interface LanguagePair {
@@ -52,6 +55,12 @@ export interface Settings {
    * Off by default. Turning it off stops new rows only: entries already stored
    * stay readable and searchable. */
   save_history: boolean;
+  /** The saved appearance preference. The shell applies it to the native app
+   * appearance and every web view follows. */
+  theme: ThemePreference;
+  /** Whether launching the app opens the Translate Window. On by default;
+   * off keeps Neris in the menu bar until a shortcut or the menu asks. */
+  open_window_at_launch: boolean;
 }
 
 /** The four things a global shortcut can do. The spelling is the field name in
