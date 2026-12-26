@@ -615,6 +615,18 @@ fn open_quick_translate(app: &AppHandle) {
     });
 }
 
+/// The Translate Window shortcut toggles: a visible window hides back to the
+/// menu bar, and a hidden one opens with the Selection captured now.
+fn toggle_translate_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        if window.is_visible().unwrap_or(false) {
+            hide_main_window(app, &window);
+            return;
+        }
+    }
+    open_translate_window(app);
+}
+
 /// Capture the Selection now, while the app the user is working in is still
 /// focused, then open the Translate Window with it. Capturing after the window is
 /// shown would read this app instead of the source app.
@@ -1107,7 +1119,12 @@ fn main() {
                         return;
                     }
                     if let Some(action) = app.state::<AppState>().route(shortcut) {
-                        run_action(app, action);
+                        match action {
+                            shortcuts::ShortcutAction::TranslateWindow => {
+                                toggle_translate_window(app)
+                            }
+                            other => run_action(app, other),
+                        }
                     }
                 })
                 .build(),

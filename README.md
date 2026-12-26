@@ -13,7 +13,7 @@ A macOS menu-bar app for translating text you have selected in any app — witho
 | `⌥⇧D` | **Quick Translate** — popup next to the cursor with the translation |
 | `⌥⇧R` | **Replace** the Selection with its translation |
 | `⌥⇧S` | **Read Aloud** — speak the Selection in the system voice |
-| `⌥⇧E` | Open the **Translate Window** |
+| `⌥⇧E` | Toggle the **Translate Window** — open it with the Selection, or hide it back to the menu bar |
 
 The bindings are user-editable in Settings. Inside the Translate Window, `⌘1` and
 `⌘2` switch between the Translate and Improve tabs.

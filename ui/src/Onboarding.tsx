@@ -35,7 +35,7 @@ const SHORTCUTS: { key: keyof ShortcutBindings; name: string; action: string }[]
   {
     key: "translate_window",
     name: "Translate Window",
-    action: "Open this window with the selection already in it.",
+    action: "Open this window with the selection already in it, or hide it again.",
   },
 ];
 
